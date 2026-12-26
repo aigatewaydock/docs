@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AI Gateway Dock docs: set up APIs, AI models, MCP tools and agents</title>
-<meta name="description" content="How AI Gateway Dock works: the config file, calling an API, asking a model, listing MCP tools, finding an A2A agent, and setting limits.">
+<meta name="description" content="How AI Gateway Dock works: the config, APIs, AI models, MCP tools and A2A agents, keys for apps, requests for access, limits, the dashboard, releases and running it in production.">
 <link rel="canonical" href="https://docs.aigatewaydock.com/">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
 <style>
@@ -23,8 +23,9 @@ header .wrap{display:flex;align-items:center;justify-content:space-between;gap:1
 .brand span{color:var(--muted);font-weight:500}
 .button{display:inline-block;padding:10px 18px;border-radius:10px;font-weight:600;text-decoration:none;background:var(--ink);color:var(--bg);white-space:nowrap}
 .layout{display:grid;grid-template-columns:210px minmax(0,1fr);gap:56px;padding-top:40px;padding-bottom:72px}
-.toc{position:sticky;top:104px;align-self:start;display:flex;flex-direction:column}
-.toc a{padding:7px 12px;border-radius:8px;color:var(--muted);text-decoration:none}
+.toc{position:sticky;top:88px;align-self:start;display:flex;flex-direction:column;max-height:calc(100vh - 104px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.toc b{padding:12px 12px 2px;font-size:13px}.toc b:first-child{padding-top:0}
+.toc a{padding:3px 12px;border-radius:8px;color:var(--muted);text-decoration:none}
 .toc a:hover{background:var(--field);color:var(--ink)}
 main{max-width:760px}
 h1{font-size:clamp(32px,5vw,44px);line-height:1.1;letter-spacing:-.03em;margin:0 0 14px;text-wrap:balance}
@@ -46,7 +47,7 @@ th,td{text-align:left;vertical-align:top;padding:11px 14px 11px 0;border-bottom:
 th{font-weight:600}
 footer{border-top:1px solid var(--line);padding:28px 0 44px;color:var(--muted);font-size:14px}
 footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 24px}
-@media (max-width:820px){.layout{grid-template-columns:minmax(0,1fr);gap:8px;padding-top:24px}.toc{position:static;flex-direction:row;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:20px}.toc a{padding:7px 10px}}
+@media (max-width:820px){.layout{grid-template-columns:minmax(0,1fr);gap:8px;padding-top:24px}.toc{position:static;flex-direction:row;overflow-x:auto;max-height:none;border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:20px}.toc a{padding:7px 10px;white-space:nowrap}.toc b{display:none}}
 @media (max-width:440px){.brand{font-size:16px;gap:8px}.button{padding:9px 13px;font-size:15px}.wrap{padding-left:18px;padding-right:18px}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
@@ -58,24 +59,29 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 
 </div></header>
 <div class="wrap layout" id="top">
 <nav class="toc" aria-label="On this page">
-<a href="#start">Start here</a><a href="#config">The config file</a><a href="#api">Call an API</a><a href="#model">Ask a model</a><a href="#mcp">List MCP tools</a><a href="#agent">Find an agent</a><a href="#limits">Keys and limits</a><a href="#included">What’s included</a><a href="#help">Get help</a>
+<b>Basics</b><a href="#start">Start here</a><a href="#config">The config file</a><a href="#folder">A file per service</a>
+<b>Use it</b><a href="#api">Call an API</a><a href="#model">Ask a model</a><a href="#mcp">List MCP tools</a><a href="#agent">Find an agent</a>
+<b>Control it</b><a href="#keys">Keys for apps</a><a href="#request">Requests for access</a><a href="#limits">Sign-in and limits</a><a href="#plugins">Plugins</a>
+<b>Look after it</b><a href="#dashboard">The dashboard</a><a href="#registries">Registries</a><a href="#releases">Releases and undo</a><a href="#production">Run it in production</a><a href="#failures">When something fails</a>
+<b>More</b><a href="#included">What’s included</a><a href="#new">What’s new</a><a href="#help">Get help</a>
 </nav>
 <main>
 <h1>AI Gateway Dock documentation</h1>
 <p class="lead">One gateway that you host for your APIs, AI models, MCP tools and A2A agents, with the same sign-in, limits and logs for all of them.</p>
-<div class="note"><p><strong>Version 0.1, early access.</strong> The program is shared with people who ask for access. It is early software, so contact us before you use it with production keys.</p></div>
+<div class="note"><p><strong>Version 0.1, early access.</strong> The program is shared with people who ask for access. It is free, a personal passion project, and early software, so contact us before you use it with production keys.</p></div>
 
 <section id="start"><h2>Start here</h2>
 <ol>
 <li><a href="https://docs.google.com/forms/d/e/1FAIpQLScwWMmF9EmXcpG_RZgWjyjOLMnNCSDyBvVRpy7faUYX2nerzA/viewform">Ask for early access</a>. The gateway is one program, written in Go.</li>
-<li>Describe your services, callers and rules in one <a href="#config">config file</a>.</li>
+<li>Describe your services, callers and rules in a <a href="#config">config file</a>, or in <a href="#folder">one file for each service</a>.</li>
+<li>Check it with <code>aigatewaydock -config my.json -check</code>, then start it with <code>aigatewaydock -config my.json</code>.</li>
 <li>Send your requests to the gateway instead of straight to each service.</li>
 </ol>
 <p>The examples below were recorded from a gateway running on one computer at <code>127.0.0.1:8000</code>, with a demo caller named Alice. Use your own address and key in their place.</p>
 </section>
 
 <section id="config"><h2>The config file</h2>
-<p>Everything is set in one JSON file, and you can write comments in it. A change is checked in full before it is used, so a mistake changes nothing.</p>
+<p>Everything is set in one JSON file, and you can write comments in it. There is no database. A change is checked in full before it is used, so a mistake changes nothing, and an unknown field is an error.</p>
 <pre tabindex="0"><code>{
   "consumers": [
     { "name": "alice", "keys": ["${ALICE_KEY}"] }
@@ -85,23 +91,67 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 
     { "name": "rate_limit",
       "config": { "limit": 100, "window": "1m" } }
   ],
-  "upstreams": [
-    { "name": "shop",
-      "targets": [{ "url": "http://shop:9001" }] }
+  "services": [
+    { "name": "orders", "url": "http://shop:9001" }
   ],
   "routes": [
     { "name": "orders", "paths": ["/orders"],
-      "http": { "upstream": "shop" } }
+      "http": { "service": "orders" } }
   ]
 }</code></pre>
+<p><code>${ALICE_KEY}</code> is read from the environment, so keys stay out of the file. <code>${NAME:-default}</code> gives a default.</p>
 <div class="scroll"><table>
 <thead><tr><th scope="col">Part</th><th scope="col">What it does</th></tr></thead>
 <tbody>
-<tr><td><code>consumers</code></td><td>Who may call the gateway, and the key each one uses.</td></tr>
-<tr><td><code>plugins</code></td><td>Rules for requests. Here, callers need a key and get 100 requests a minute.</td></tr>
-<tr><td><code>upstreams</code></td><td>Your services, and the addresses they run at.</td></tr>
-<tr><td><code>routes</code></td><td>Which requests go to which service. Here, <code>/orders</code> goes to <code>shop</code>.</td></tr>
+<tr><td><code>consumers</code></td><td>Who may call the gateway, with a key or password.</td></tr>
+<tr><td><code>consumer_groups</code></td><td>Consumers that share rules, such as a higher limit.</td></tr>
+<tr><td><code>plugins</code></td><td>Rules for every request. Here, callers need a key and get 100 requests a minute.</td></tr>
+<tr><td><code>services</code></td><td>Your APIs, and where they run.</td></tr>
+<tr><td><code>routes</code></td><td>Which requests go to which service. Here, <code>/orders</code> goes to <code>orders</code>.</td></tr>
+<tr><td><code>upstreams</code></td><td>Several servers that share the load of one service, with health checks.</td></tr>
+<tr><td><code>providers</code></td><td>Your accounts with model providers.</td></tr>
+<tr><td><code>models</code></td><td>The model names your apps use, and the provider models behind them.</td></tr>
+<tr><td><code>mcp_servers</code></td><td>MCP servers, and REST calls offered as tools.</td></tr>
+<tr><td><code>agents</code></td><td>A2A agents.</td></tr>
 </tbody></table></div>
+<h3>Change it while it runs</h3>
+<p>Edit the file and send the program the signal <code>SIGHUP</code>. Requests in progress finish, and limits keep counting. Only <code>listen</code>, <code>tls</code> and <code>admin.listen</code> need a restart.</p>
+</section>
+
+<section id="folder"><h2>A file for each service</h2>
+<p>With many services or teams, give each service its own file and pass the folder: <code>aigatewaydock -config gateway/</code></p>
+<pre tabindex="0"><code>gateway/
+  gateway.json          shared: sign-in, plugins for all, exceptions
+  consumers/mobile.json
+  apis/orders.json
+  models/chat.json
+  mcp/shop.json
+  agents/travel.json</code></pre>
+<p>A service file starts with its owner. This is <code>apis/orders.json</code>:</p>
+<pre tabindex="0"><code>{
+  "owner": "Shop team",
+  "services": [
+    { "name": "orders", "url": "http://shop:9001" }
+  ],
+  "routes": [
+    { "name": "orders", "paths": ["/orders"],
+      "http": { "service": "orders" } }
+  ]
+}</code></pre>
+<p>All files are accepted together or refused together, and the message names the file with the mistake. The rules keep one service from harming another:</p>
+<ul>
+<li>Names and paths are unique, so one service cannot take another’s requests.</li>
+<li>Every route needs a sign-in and a limit, unless <code>gateway.json</code> lists it as an exception.</li>
+<li>Keys and passwords are never written out. A file may use <code>${NAME}</code> only if <code>gateway.json</code> allows it.</li>
+<li>A service cannot replace the shared sign-in.</li>
+</ul>
+<p>The exceptions, in <code>gateway.json</code>:</p>
+<pre tabindex="0"><code>"policy": {
+  "secrets": { "OPENAI_API_KEY": ["models/chat.json"] },
+  "public_routes": ["status-page"],
+  "unlimited_routes": []
+}</code></pre>
+<p><code>-bundle</code> checks the folder and prints it as one file.</p>
 </section>
 
 <section id="api"><h2>Call an API</h2>
@@ -183,14 +233,179 @@ X-Cache: MISS
 }</code></pre>
 </section>
 
-<section id="limits"><h2>Keys and limits</h2>
+<section id="keys"><h2>Keys for apps</h2>
+<p>Give each app its own key, with an end date and only the access it needs. <code>aigatewaydock -new-key</code> prints a key and its fingerprint. Give the key to the app, and put the fingerprint in the config:</p>
+<pre tabindex="0"><code>"consumers": [
+  {
+    "name": "weather-app",
+    "hashed_keys": [
+      { "sha256": "FINGERPRINT", "expires": "2027-03-31" }
+    ],
+    "access": {
+      "services": ["weather"],
+      "models": ["chat"]
+    }
+  }
+]</code></pre>
 <ul>
-<li>Give each caller its own key. You can remove one without touching the others.</li>
-<li>Callers can sign in with an API key, a basic login or a JWT.</li>
-<li>Limit requests, tokens and cost.</li>
+<li><strong>Only the fingerprint is kept.</strong> Someone who reads the config cannot use it to call the gateway. Nobody can look the key up later, either.</li>
+<li><strong><code>expires</code></strong> is the last day the key works, in UTC. Without it, the key has no end.</li>
+<li><strong><code>access</code></strong> can name <code>services</code>, <code>routes</code>, <code>models</code>, <code>mcp_servers</code> and <code>agents</code>. Anything else answers 403 and is left out of lists. Without <code>access</code>, the app may use everything.</li>
+<li><strong>To replace a key without a gap,</strong> add a second one, move the app over, then remove the first.</li>
+</ul>
+<p>An app sends its key as <code>X-API-Key: KEY</code> or <code>Authorization: Bearer KEY</code>.</p>
+</section>
+
+<section id="request"><h2>Requests for access</h2>
+<p>People can ask for a key themselves, on a page at <code>/access</code> of the dashboard’s address.</p>
+<ol>
+<li>They sign in with Google, name their app and choose what it needs from what you offer.</li>
+<li>They get a key, shown once. It does not work yet.</li>
+<li>The request arrives as a pull request in your GitHub repository. Merge it to approve, or close it to decline.</li>
+<li>Once the change is live, the key works for what you approved and nothing else.</li>
+</ol>
+<pre tabindex="0"><code>"admin": {
+  "google": { ... },
+  "requests": {
+    "repository": "owner/repository",
+    "token": "${GITHUB_ISSUES}",
+    "offer": { "services": ["weather"], "models": ["chat"] },
+    "days": 90
+  }
+}</code></pre>
+<p>The token needs to read and write that repository’s issues, and nothing else. A GitHub workflow that comes with the project turns each issue into a pull request.</p>
+<div class="note"><p>Anyone with a Google account can see what is in <code>offer</code>, but never the dashboard. The names and email addresses of people who ask are kept in the issues, so use a private repository.</p></div>
+</section>
+
+<section id="limits"><h2>Sign-in and limits</h2>
+<ul>
+<li>Callers can sign in with an API key, a user name and password, or a signed token (JWT).</li>
+<li>Limit requests with <code>rate_limit</code>, and tokens or cost with <code>token_limit</code> or a model’s <code>budgets</code>.</li>
 <li>Read <code>Ratelimit-Limit</code> and <code>Ratelimit-Remaining</code> in a response to see how much a caller has left.</li>
+<li><code>auth_limit</code> turns an address away for a while after too many wrong keys. If a load balancer is in front, set <code>trusted_proxies</code> first, or all callers share its address.</li>
 <li>A caller’s own credentials are never passed on to model providers or MCP servers.</li>
 </ul>
+<h3>A model with a budget</h3>
+<pre tabindex="0"><code>"providers": {
+  "openai": { "type": "openai", "api_key": "${OPENAI_API_KEY}" }
+},
+"models": [
+  {
+    "name": "chat",
+    "targets": [
+      { "provider": "openai", "model": "MODEL-NAME",
+        "price": { "input": 1, "output": 2 } }
+    ],
+    "budgets": [{ "tokens": 100000, "window": "24h" }],
+    "guard": { "redact": ["email", "phone", "card"] }
+  }
+]</code></pre>
+<p>Prices are in US dollars per million tokens. With more than one target, the next one answers when the first fails. Budgets are checked before a call and charged after it, so calls made at the same moment can go slightly over.</p>
+</section>
+
+<section id="plugins"><h2>Plugins</h2>
+<p>A plugin is a rule in front of your services. Plugins always run in the same order, so the order in the file does not matter.</p>
+<div class="scroll"><table>
+<thead><tr><th scope="col">Plugin</th><th scope="col">What it does</th></tr></thead>
+<tbody>
+<tr><td><code>correlation_id</code></td><td>Gives every request an ID and passes it on.</td></tr>
+<tr><td><code>cors</code></td><td>Lets web pages on other sites call a route.</td></tr>
+<tr><td><code>ip_restriction</code></td><td>Allows or denies addresses.</td></tr>
+<tr><td><code>request_size_limit</code></td><td>Refuses large requests.</td></tr>
+<tr><td><code>auth_limit</code></td><td>Turns an address away after too many wrong credentials.</td></tr>
+<tr><td><code>key_auth</code>, <code>basic_auth</code>, <code>jwt</code></td><td>Find out who is calling. Using two of them requires both.</td></tr>
+<tr><td><code>acl</code></td><td>Allows or denies callers and groups.</td></tr>
+<tr><td><code>rate_limit</code></td><td>Limits requests for each caller.</td></tr>
+<tr><td><code>token_limit</code></td><td>Limits AI tokens or cost for each caller, over all models together.</td></tr>
+<tr><td><code>request_termination</code></td><td>Answers directly instead of passing the request on.</td></tr>
+<tr><td><code>request_transform</code>, <code>response_transform</code></td><td>Change headers and query parameters.</td></tr>
+<tr><td><code>proxy_cache</code></td><td>Keeps answers to GET requests, separately for each caller.</td></tr>
+</tbody></table></div>
+<p>Put a plugin at the top level for everything, or on one service, route, model, MCP server, agent, group or consumer. If the same plugin is set in several places, the most specific one is used: consumer, then group, then route, model, MCP server or agent, then service, then the top level. Sign-in plugins cannot be put on consumers and groups.</p>
+</section>
+
+<section id="dashboard"><h2>The dashboard</h2>
+<p>The dashboard is part of the program. It shows the last hour of traffic, the health of your services, tokens and cost, tools, agents, and when keys end.</p>
+<p>Without a sign-in, it answers only on the computer it runs on. To let people sign in with Google, create an OAuth client in the Google Cloud console and add:</p>
+<pre tabindex="0"><code>"admin": {
+  "listen": "127.0.0.1:8001",
+  "google": {
+    "client_id": "${GOOGLE_CLIENT_ID}",
+    "client_secret": "${GOOGLE_CLIENT_SECRET}",
+    "redirect_url": "http://localhost:8001/login/google/callback",
+    "allowed_emails": ["you@example.com"]
+  }
+}</code></pre>
+<ul>
+<li>Everyone you allow sees everything. There are no roles yet.</li>
+<li>Add <code>"edit": true</code> to change the config in the dashboard. A change is checked and used at once, and the last 20 versions are kept.</li>
+<li><code>host</code>, instead of <code>listen</code>, shows the dashboard on the gateway’s own port under a second name. There it needs HTTPS and is only for viewing.</li>
+<li>This port speaks plain HTTP. Put HTTPS in front before you use it over a network.</li>
+</ul>
+</section>
+
+<section id="registries"><h2>Registries</h2>
+<p>Four lists of what your teams have: APIs, AI models, MCP servers and agents. Everything on the gateway appears by itself. You can add an owner, a version, a stage and a link to its documentation:</p>
+<pre tabindex="0"><code>"api_registry": [
+  {
+    "name": "orders",
+    "description": "Look up and place orders",
+    "owner": "Shop team",
+    "version": "2.1",
+    "stage": "active",
+    "docs": "https://docs.example.com/orders"
+  }
+]</code></pre>
+<p>A registry only describes. Marking something as retired does not stop it. To do that, set <code>"disabled": true</code> on the entry itself.</p>
+</section>
+
+<section id="releases"><h2>Releases and undo</h2>
+<p>For a gateway that others depend on, settings can arrive as numbered, signed releases. Keep the files in Git. When a change is merged, a pipeline checks it, signs it and puts it in a store. The gateway looks there every 10 seconds.</p>
+<ul>
+<li><strong>No restart.</strong> No request is lost, and limits keep counting.</li>
+<li><strong>Undo</strong> means going back to an earlier release.</li>
+<li><strong>A bad release changes nothing.</strong> The gateway keeps the last one that worked and says so in the log and the dashboard.</li>
+<li><strong>Only signed releases count.</strong> The gateway refuses a changed file, a wrong signature, or a release for another environment.</li>
+</ul>
+<div class="scroll"><table>
+<thead><tr><th scope="col">Option</th><th scope="col">Variable</th><th scope="col">Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>-releases</code></td><td><code>RELEASES</code></td><td>The store: a folder or an <code>https://</code> address</td></tr>
+<tr><td><code>-release-keys</code></td><td><code>RELEASE_PUBLIC</code></td><td>The public keys to trust, separated by commas</td></tr>
+<tr><td><code>-environment</code></td><td><code>ENVIRONMENT</code></td><td>Which releases to take. <code>production</code> when unset</td></tr>
+<tr><td><code>-release-interval</code></td><td></td><td>How often to look. <code>10s</code> when unset</td></tr>
+</tbody></table></div>
+<p>With releases, <code>-config</code> is what the gateway starts with when the store cannot be reached. The pipeline that makes releases comes with the project and is built for GitHub and Azure.</p>
+</section>
+
+<section id="production"><h2>Run it in production</h2>
+<div class="scroll"><table>
+<thead><tr><th scope="col">Setting</th><th scope="col">Why</th></tr></thead>
+<tbody>
+<tr><td><code>public_url</code></td><td>The address callers use, such as <code>https://api.example.com</code>. Agents need it.</td></tr>
+<tr><td><code>tls</code></td><td>Your certificate and key, if nothing in front handles HTTPS.</td></tr>
+<tr><td><code>trusted_proxies</code></td><td>The addresses of your load balancer, so that callers keep their own address.</td></tr>
+<tr><td><code>health_path</code></td><td>Answers health checks at this path on the gateway’s own port.</td></tr>
+<tr><td><code>store.redis</code></td><td>Shares limits, budgets and sign-ins between several gateways.</td></tr>
+<tr><td><code>region</code></td><td>Names this gateway in the logs and the dashboard.</td></tr>
+<tr><td><code>shutdown_delay</code></td><td>Keeps serving for a while after a stop signal, so the load balancer can move on.</td></tr>
+</tbody></table></div>
+<p>To run several gateways, give each the same config and the same Redis, and put a load balancer in front. If Redis is down, each gateway counts by itself. Set <code>store.fail_closed</code> to refuse requests instead.</p>
+</section>
+
+<section id="failures"><h2>When something fails</h2>
+<div class="scroll"><table>
+<thead><tr><th scope="col">What fails</th><th scope="col">What happens</th></tr></thead>
+<tbody>
+<tr><td>A new config</td><td>The old one keeps running, and the mistake is logged or shown.</td></tr>
+<tr><td>One server of a service</td><td>Another one answers, if repeating the request is safe. After repeated failures it is left out for a while.</td></tr>
+<tr><td>All servers of a service</td><td>503. A service that is too slow gives 504, one that cannot be reached 502.</td></tr>
+<tr><td>A model provider</td><td>The next target answers. If all fail: 429 if one was over its limit, otherwise 502.</td></tr>
+<tr><td>An MCP server</td><td>Its tools return an error. Tools of other servers keep working.</td></tr>
+<tr><td>A wrong, missing or ended key</td><td>401. An ended key says so.</td></tr>
+<tr><td>Something the caller may not use</td><td>403</td></tr>
+<tr><td>A limit is used up</td><td>429</td></tr>
+</tbody></table></div>
 </section>
 
 <section id="included"><h2>What’s included</h2>
@@ -199,11 +414,33 @@ X-Cache: MISS
 <tbody>
 <tr><td>Routing</td><td>Match by host, path, method and header, with load balancing, health checks and safe retries</td></tr>
 <tr><td>Protocols</td><td>HTTP/1.1, HTTP/2, WebSocket and gRPC</td></tr>
-<tr><td>Model providers</td><td>Anthropic, OpenAI and nine OpenAI-compatible providers</td></tr>
+<tr><td>Model providers</td><td>Anthropic, OpenAI and nine OpenAI-compatible providers, with fallback and six other ways to choose</td></tr>
+<tr><td>MCP and A2A</td><td>Tools from several servers in one list, REST APIs as tools, access for each tool, and agent cards that point at the gateway</td></tr>
+<tr><td>Access</td><td>Keys with an end date for each app, limited to what it needs, and a page to ask for one</td></tr>
 <tr><td>Privacy</td><td>Hide email addresses, phone and card numbers, or block text you don’t allow</td></tr>
 <tr><td>Logs and metrics</td><td>JSON access logs, Prometheus metrics and a dashboard</td></tr>
-<tr><td>Where it runs</td><td>One program that runs where Go programs run. Azure is early; AWS and Google Cloud aren’t built yet</td></tr>
+<tr><td>Settings</td><td>One file, or one for each service; signed releases with undo</td></tr>
+<tr><td>Where it runs</td><td>One program without a database. It runs on Azure Container Apps; AWS and Google Cloud aren’t built yet</td></tr>
 </tbody></table></div>
+<h3>Not there yet</h3>
+<p>Roles in the dashboard, OpenTelemetry, OIDC sign-in for callers, YAML, and Bedrock and Vertex as model providers. Long load tests and an outside security review have not been done.</p>
+</section>
+
+<section id="new"><h2>What’s new</h2>
+<h3>25 December 2026</h3>
+<ul>
+<li><a href="#keys">Keys for apps</a> with an end date and limited access. The config holds only a fingerprint.</li>
+<li><a href="#request">Requests for access</a>: a page where people ask, answered by a pull request.</li>
+<li><a href="#releases">Signed releases</a> without a restart, and undo.</li>
+<li><a href="#folder">A file for each service</a>, with rules that keep services apart.</li>
+<li><a href="#registries">Registries</a> for APIs, AI models, MCP servers and agents.</li>
+<li>The dashboard can share the gateway’s port, for viewing only.</li>
+<li>Limits hold on each gateway while Redis is down, and one token budget can cover all models.</li>
+</ul>
+<h3>24 December 2026</h3>
+<ul>
+<li>First version: APIs, AI models, MCP tools and A2A agents, plugins, limits, and a dashboard with Google sign-in.</li>
+</ul>
 </section>
 
 <section id="help"><h2>Get help</h2>
